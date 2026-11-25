@@ -113,6 +113,83 @@ namespace LagoVista.Core.Tests.Security.SignedRequests
             Assert.ThrowsAsync<InvalidOperationException>(async () => await service.ValidateServiceHttpV1Async(new SignedRequestValidationContext { Profile = SignedRequestCanonicalProfile.RuntimeInstanceHttpV1 }));
         }
 
+        [Test]
+        public async Task AuthoritativeResolverUsesExistingVerifierWithoutLegacyFallback()
+        {
+            using (var rsa = RSA.Create())
+            {
+                rsa.KeySize = 3072;
+                var privateKey = SignedRequestRsaXmlSerializer.ToXmlString(rsa.ExportParameters(true), true);
+                var publicKey = SignedRequestRsaXmlSerializer.ToXmlString(rsa.ExportParameters(false), false);
+                var headers = CreateServiceHeaders(privateKey, "key");
+                var legacy = new SignedRequestPublicKeySetResolver(CreateKeySet("key", publicKey));
+                var refresh = new TestSignedRequestPublicKeyRefreshService();
+                var service = new SignedRequestValidatorService(legacy, refresh);
+                var resolver = new AuthoritativeResolver { Key = legacy.Resolve("api", "key", SignedRequestSignatureAlgorithms.RsaPssSha256) };
+                var context = new SignedRequestValidationContext
+                {
+                    Profile = SignedRequestCanonicalProfile.ServiceHttpV1, Headers = headers,
+                    Method = "POST", PathAndQuery = "/api/internal/work", AuthoritativeKeyResolver = resolver
+                };
+                Assert.That((await service.ValidateServiceHttpV1Async(context)).Successful, Is.True);
+                Assert.That(resolver.Calls, Is.EqualTo(1));
+                context.PathAndQuery = "/api/internal/changed";
+                Assert.That((await service.ValidateServiceHttpV1Async(context)).Successful, Is.False);
+                context.PathAndQuery = "/api/internal/work";
+                resolver.Key = null;
+                Assert.That((await service.ValidateServiceHttpV1Async(context)).Successful, Is.False);
+                Assert.That(refresh.RefreshCount, Is.Zero);
+                resolver.Handles = false;
+                Assert.That((await service.ValidateServiceHttpV1Async(context)).Successful, Is.True);
+                Assert.That(resolver.Calls, Is.EqualTo(3));
+            }
+        }
+
+        [Test]
+        public async Task AuthoritativeResolverRejectsWrongCallerAndHonorsCancellation()
+        {
+            using (var rsa = RSA.Create())
+            {
+                rsa.KeySize = 3072;
+                var privateKey = SignedRequestRsaXmlSerializer.ToXmlString(rsa.ExportParameters(true), true);
+                var publicKey = SignedRequestRsaXmlSerializer.ToXmlString(rsa.ExportParameters(false), false);
+                var legacy = new SignedRequestPublicKeySetResolver(CreateKeySet("key", publicKey));
+                var key = legacy.Resolve("api", "key", SignedRequestSignatureAlgorithms.RsaPssSha256);
+                key.AppKey = "other";
+                var resolver = new AuthoritativeResolver { Key = key };
+                var refresh = new TestSignedRequestPublicKeyRefreshService();
+                var service = new SignedRequestValidatorService(legacy, refresh);
+                var context = new SignedRequestValidationContext
+                {
+                    Profile = SignedRequestCanonicalProfile.ServiceHttpV1, Headers = CreateServiceHeaders(privateKey, "key"),
+                    Method = "POST", PathAndQuery = "/api/internal/work", AuthoritativeKeyResolver = resolver
+                };
+                Assert.That((await service.ValidateServiceHttpV1Async(context)).Successful, Is.False);
+                Assert.That(refresh.RefreshCount, Is.Zero);
+                using (var cancellation = new CancellationTokenSource())
+                {
+                    cancellation.Cancel();
+                    Assert.ThrowsAsync<OperationCanceledException>(async () => await service.ValidateServiceHttpV1Async(context, cancellation.Token));
+                }
+                Assert.That(resolver.Calls, Is.EqualTo(1));
+            }
+        }
+
+        private sealed class AuthoritativeResolver : ISignedRequestAuthoritativeKeyResolver
+        {
+            public bool Handles = true;
+            public int Calls;
+            public SignedRequestValidationKey Key;
+            public bool HandlesCaller(string callerId) => Handles;
+            public async Task<SignedRequestValidationKey> ResolveAsync(string callerId, string keyId, string algorithm, CancellationToken cancellationToken)
+            {
+                Calls++;
+                await Task.Yield();
+                cancellationToken.ThrowIfCancellationRequested();
+                return Key;
+            }
+        }
+
         private static System.Collections.Generic.Dictionary<string, string> CreateServiceHeaders(string privateKeyMaterial, string keyId)
         {
             var headerBuilder = new SignedRequestHeaderBuilder();
