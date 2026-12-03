@@ -42,6 +42,9 @@ namespace LagoVista.Core.Interfaces
         WebSocketServer,
 
         DevOps,
+
+        // Organization-scoped stream for persisted SoftwareComponent changes.
+        SoftwareComponents,
     }
 
     public enum NotificationVerbosity
