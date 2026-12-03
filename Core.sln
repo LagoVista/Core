@@ -52,12 +52,24 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LagoVista.Core.Rpc", "src\L
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LagoVista.Core.Rpc.Server", "src\LagoVista.Core.Rpc.Server\LagoVista.Core.Rpc.Server.csproj", "{9DAE058F-F14D-2F97-F0BF-59027AE880B0}"
 EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "LagoVista.Core.Analyzers", "src\LagoVista.Core.Analyzers\LagoVista.Core.Analyzers.csproj", "{8B353253-E1F1-4BD3-B4F0-D1FAD8006421}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "LagoVista.Core.Analyzers.Tests", "tests\LagoVista.Core.Analyzers.Tests\LagoVista.Core.Analyzers.Tests.csproj", "{C30D2FE7-9C78-44E5-9913-A78C5FD6FE91}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
 		Release|Any CPU = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{8B353253-E1F1-4BD3-B4F0-D1FAD8006421}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8B353253-E1F1-4BD3-B4F0-D1FAD8006421}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8B353253-E1F1-4BD3-B4F0-D1FAD8006421}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8B353253-E1F1-4BD3-B4F0-D1FAD8006421}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C30D2FE7-9C78-44E5-9913-A78C5FD6FE91}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C30D2FE7-9C78-44E5-9913-A78C5FD6FE91}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C30D2FE7-9C78-44E5-9913-A78C5FD6FE91}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C30D2FE7-9C78-44E5-9913-A78C5FD6FE91}.Release|Any CPU.Build.0 = Release|Any CPU
 		{ECA8DAC5-9324-4E0C-91BE-D222FEA186D3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{ECA8DAC5-9324-4E0C-91BE-D222FEA186D3}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{ECA8DAC5-9324-4E0C-91BE-D222FEA186D3}.Release|Any CPU.ActiveCfg = Release|Any CPU
@@ -131,6 +143,8 @@ Global
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
+		{8B353253-E1F1-4BD3-B4F0-D1FAD8006421} = {CEC21295-346D-4369-9511-FBB4BFFE1863}
+		{C30D2FE7-9C78-44E5-9913-A78C5FD6FE91} = {789A2940-98A7-4A45-B302-0FEE3151886E}
 		{ECA8DAC5-9324-4E0C-91BE-D222FEA186D3} = {CEC21295-346D-4369-9511-FBB4BFFE1863}
 		{BA782BAB-76F4-41AF-9991-6D127082FC10} = {CEC21295-346D-4369-9511-FBB4BFFE1863}
 		{AF7596F8-2E2F-4FC1-8516-235C92B3A5AA} = {CEC21295-346D-4369-9511-FBB4BFFE1863}

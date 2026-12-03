@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package>
+  <metadata>
+    <id>LagoVista.Core.Analyzers</id>
+    <version>7.0.18</version>
+    <authors>Software Logistics, LLC</authors>
+    <owners>Software Logistics, LLC</owners>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <projectUrl>https://github.com/LagoVista/Core</projectUrl>
+    <description>Opt-in Roslyn engineering convention analyzers for LagoVista projects. All diagnostics are disabled by default.</description>
+    <tags>LagoVista Roslyn Analyzers</tags>
+    <repository url="https://github.com/LagoVista/Core" type="git" />
+  </metadata>
+  <files>
+    <file src="bin/Release/netstandard2.0/LagoVista.Core.Analyzers.dll" target="analyzers/dotnet/cs" />
+  </files>
+</package>
