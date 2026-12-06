@@ -45,6 +45,9 @@ namespace LagoVista.Core.Interfaces
 
         // Organization-scoped stream for persisted SoftwareComponent changes.
         SoftwareComponents,
+
+        // Owner-scoped APTIX engineering execution and operation journal updates.
+        AptixOperation,
     }
 
     public enum NotificationVerbosity
