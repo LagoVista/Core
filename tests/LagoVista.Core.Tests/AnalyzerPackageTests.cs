@@ -41,7 +41,7 @@ namespace LagoVista.Core.Tests
                 var cache = (await Run("nuget","locals","global-packages","--list")).Split("global-packages: ").Last().Trim();
                 var published = Path.Combine(cache,"lagovista.core","7.1.17");
                 var dll = Path.Combine(published,"analyzers/dotnet/cs/LagoVista.Core.Analyzers.dll");
-                Assert.That(File.Exists(dll), Is.True, "Published analyzer missing. Package cached: " + Directory.Exists(published));
+                Assert.That(File.Exists(dll), Is.True, "Package entries: " + string.Join(",", ZipFile.OpenRead(Path.Combine(published,"lagovista.core.7.1.17.nupkg")).Entries.Select(x=>x.FullName).Take(20)));
                 Write("LagoVista.MediaServices", "<PackageReference Include='LagoVista.Core' Version='7.1.17' />",
                     "namespace LagoVista.MediaServices.Services { class HeyGenVideoService { readonly System.Net.Http.HttpClient _httpClient; public HeyGenVideoService(System.Net.Http.HttpClient client) { _httpClient=client; _httpClient.BaseAddress = new System.Uri(\"https://api.heygen.com/\"); } } }");
                 var result = await Run("build","LagoVista.MediaServices/LagoVista.MediaServices.csproj","-c","Release","--source",root,"-v:normal");
