@@ -45,17 +45,23 @@ namespace LagoVista.Core.Tests
                 }
                 var direct = $"<PackageReference Include='LagoVista.Core' Version='{version}' />";
                 var call = "class Probe { void Run() => new System.Net.Http.HttpClient().GetAsync(\"https://api.openai.com/v1/models\"); }";
+                var local = "class Probe { void Run(System.Net.Http.HttpClient c) { var url = \"https://api.openai.com/v1\"; c.GetAsync(url + \"/responses\"); } }";
+                var assigned = "class Probe { void Run(System.Net.Http.HttpClient c) { string url; url = \"https://api.x.ai/v1\"; c.GetAsync(url); } }";
+                var address = "class Probe { void Run(System.Net.Http.HttpClient c) { c.BaseAddress = new System.Uri(\"https://api.heygen.com/\"); } }";
                 Write("Bridge", direct, "public class Bridge {}");
                 foreach (var name in new[] { "Direct", "Indirect", "LagoVista.AI", "LagoVista.MediaServices" })
                 {
-                    Write(name, name == "Indirect" ? "<ProjectReference Include='../Bridge/Bridge.csproj' />" : direct, call);
+                    Write(name, name == "Indirect" ? "<ProjectReference Include='../Bridge/Bridge.csproj' />" : direct,
+                        name == "Indirect" ? assigned : name == "LagoVista.AI" ? local : name == "LagoVista.MediaServices" ? address : call);
                     var output = await Run("build", name + "/" + name + ".csproj", "--source", root);
                     Assert.That(output, Does.Contain(name.StartsWith("LagoVista.") ? "error APTIX005" : "error APTIX004"), output);
                 }
                 Write("LagoVista.AI", direct, "namespace LagoVista.AI.Services.OpenAI { " +
                     call.Replace("class Probe", "class OpenAIEmbeddingConnector") + " }");
-                Write("Direct", direct, call.Replace("api.openai.com", "api.openai.com.example.org"));
-                foreach (var name in new[] { "LagoVista.AI", "Direct" })
+                Write("Direct", direct, local.Replace("api.openai.com", "api.openai.com.example.org"));
+                Write("LagoVista.MediaServices", direct, "namespace LagoVista.MediaServices.Services { " +
+                    address.Replace("class Probe", "class HeyGenConnectionProviderConnector") + " }");
+                foreach (var name in new[] { "LagoVista.AI", "Direct", "LagoVista.MediaServices" })
                 {
                     var output = await Run("build", name + "/" + name + ".csproj", "--source", root);
                     Assert.That(output, Does.StartWith("0:"), output);
