@@ -1,0 +1,8 @@
+<Project>
+  <Target Name="AddLagoVistaCoreAnalyzer" BeforeTargets="CoreCompile" Condition="'$(MSBuildProjectExtension)' == '.csproj'">
+    <ItemGroup>
+      <Analyzer Include="$(MSBuildThisFileDirectory)../analyzers/dotnet/cs/LagoVista.Core.Analyzers.dll"
+                Condition="'@(Analyzer->WithMetadataValue(`Filename`, `LagoVista.Core.Analyzers`))' == ''" />
+    </ItemGroup>
+  </Target>
+</Project>

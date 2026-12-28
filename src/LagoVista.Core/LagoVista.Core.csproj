@@ -52,4 +52,11 @@
   <ItemGroup>
     <Folder Include="Security\" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../tools/LagoVista.Core.Analyzers/LagoVista.Core.Analyzers.csproj"
+                      ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <None Include="../../tools/LagoVista.Core.Analyzers/bin/$(Configuration)/netstandard2.0/LagoVista.Core.Analyzers.dll"
+          Pack="true" PackagePath="analyzers/dotnet/cs/" />
+    <None Update="buildTransitive/LagoVista.Core.targets" Pack="true" PackagePath="buildTransitive/" />
+  </ItemGroup>
 </Project>

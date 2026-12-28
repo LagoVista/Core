@@ -1,0 +1,59 @@
+using NUnit.Framework;
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Runtime.CompilerServices;
+using System.Threading.Tasks;
+
+namespace LagoVista.Core.Tests
+{
+    public class AnalyzerPackageTests
+    {
+        private static string Project([CallerFilePath] string file = "") =>
+            Path.GetFullPath(Path.Combine(Path.GetDirectoryName(file)!, "../../src/LagoVista.Core/LagoVista.Core.csproj"));
+
+        [Test]
+        public async Task CorePackageEnforcesIntelligenceBoundary()
+        {
+            var root = Directory.CreateTempSubdirectory("core-probe-").FullName;
+            var version = "0.0.0-probe" + Guid.NewGuid().ToString("N");
+            async Task<string> Run(params string[] args)
+            {
+                var start = new ProcessStartInfo("dotnet") { WorkingDirectory = root, RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+                foreach (var arg in args) start.ArgumentList.Add(arg);
+                using var process = Process.Start(start)!;
+                var stdout = process.StandardOutput.ReadToEndAsync();
+                var stderr = process.StandardError.ReadToEndAsync();
+                await process.WaitForExitAsync();
+                return await stdout + await stderr;
+            }
+            try
+            {
+                var config = new DirectoryInfo(TestContext.CurrentContext.TestDirectory).Parent!.Name;
+                var log = await Run("pack", Project(), "--no-build", "-c", config, "-o", root, "-p:PackageVersion=" + version);
+                var package = Path.Combine(root, "LagoVista.Core." + version + ".nupkg");
+                Assert.That(File.Exists(package), Is.True, log);
+                using (var zip = ZipFile.OpenRead(package))
+                    Assert.That(zip.GetEntry("analyzers/dotnet/cs/LagoVista.Core.Analyzers.dll"), Is.Not.Null);
+                void Write(string name, string reference, string body)
+                {
+                    var folder = Directory.CreateDirectory(Path.Combine(root, name)).FullName;
+                    File.WriteAllText(Path.Combine(folder, name + ".csproj"), $"<Project Sdk='Microsoft.NET.Sdk'><PropertyGroup><TargetFramework>net9.0</TargetFramework><NuGetAudit>false</NuGetAudit></PropertyGroup><ItemGroup>{reference}</ItemGroup></Project>");
+                    File.WriteAllText(Path.Combine(folder, "Probe.cs"), body);
+                }
+                var direct = $"<PackageReference Include='LagoVista.Core' Version='{version}' />";
+                var call = "class Probe { void Run() => new System.Net.Http.HttpClient().GetAsync(\"https://api.openai.com/v1/models\"); }";
+                Write("Bridge", direct, "public class Bridge {}");
+                foreach (var name in new[] { "Direct", "Indirect", "LagoVista.AI" })
+                {
+                    Write(name, name == "Indirect" ? "<ProjectReference Include='../Bridge/Bridge.csproj' />" : direct, call);
+                    var output = await Run("build", name + "/" + name + ".csproj", "--source", root);
+                    Assert.That(output, Does.Contain(name == "LagoVista.AI" ? "error APTIX005" : "error APTIX004"), output);
+                }
+            }
+            finally { Directory.Delete(root, true); }
+        }
+    }
+}
