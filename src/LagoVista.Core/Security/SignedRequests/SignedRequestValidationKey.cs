@@ -5,6 +5,9 @@ namespace LagoVista.Core.Security
     public class SignedRequestValidationKey
     {
         public string AppKey { get; set; }
+        // Authoritative metadata from the published app, not the signed request.
+        public string AppDefinitionKey { get; set; }
+        public string SourceDeploymentKey { get; set; }
         public string KeyId { get; set; }
         public string Algorithm { get; set; }
         public string KeyMaterialFormat { get; set; }

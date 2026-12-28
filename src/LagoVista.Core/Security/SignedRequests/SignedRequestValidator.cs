@@ -111,7 +111,15 @@ namespace LagoVista.Core.Security
 
             if (SignedRequestCrypto.Verify(algorithm, keyMaterialFormat, validationKey.PublicKeyMaterial, canonicalSource, signature))
             {
-                return SignedRequestValidationResult.Success(requestId, "PublicKey", keyId, algorithm);
+                var result = SignedRequestValidationResult.Success(requestId, "PublicKey", keyId, algorithm);
+                // Legacy resolvers may not supply an AppKey. Do not expose metadata
+                // unless the resolved identity is explicitly bound to the caller.
+                if (String.Equals(validationKey.AppKey, callerId, StringComparison.OrdinalIgnoreCase))
+                {
+                    result.AppDefinitionKey = validationKey.AppDefinitionKey;
+                    result.SourceDeploymentKey = validationKey.SourceDeploymentKey;
+                }
+                return result;
             }
 
             return SignedRequestValidationResult.FromError("invalid_signature", "Signed request signature could not be validated.");
