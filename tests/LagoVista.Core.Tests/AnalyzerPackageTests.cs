@@ -27,7 +27,7 @@ namespace LagoVista.Core.Tests
                 var stdout = process.StandardOutput.ReadToEndAsync();
                 var stderr = process.StandardError.ReadToEndAsync();
                 await process.WaitForExitAsync();
-                return await stdout + await stderr;
+                return process.ExitCode + ":" + await stdout + await stderr;
             }
             try
             {
@@ -46,11 +46,20 @@ namespace LagoVista.Core.Tests
                 var direct = $"<PackageReference Include='LagoVista.Core' Version='{version}' />";
                 var call = "class Probe { void Run() => new System.Net.Http.HttpClient().GetAsync(\"https://api.openai.com/v1/models\"); }";
                 Write("Bridge", direct, "public class Bridge {}");
-                foreach (var name in new[] { "Direct", "Indirect", "LagoVista.AI" })
+                foreach (var name in new[] { "Direct", "Indirect", "LagoVista.AI", "LagoVista.MediaServices" })
                 {
                     Write(name, name == "Indirect" ? "<ProjectReference Include='../Bridge/Bridge.csproj' />" : direct, call);
                     var output = await Run("build", name + "/" + name + ".csproj", "--source", root);
-                    Assert.That(output, Does.Contain(name == "LagoVista.AI" ? "error APTIX005" : "error APTIX004"), output);
+                    Assert.That(output, Does.Contain(name.StartsWith("LagoVista.") ? "error APTIX005" : "error APTIX004"), output);
+                }
+                Write("LagoVista.AI", direct, "namespace LagoVista.AI.Services.OpenAI { " +
+                    call.Replace("class Probe", "class OpenAIEmbeddingConnector") + " }");
+                Write("Direct", direct, call.Replace("api.openai.com", "api.openai.com.example.org"));
+                foreach (var name in new[] { "LagoVista.AI", "Direct" })
+                {
+                    var output = await Run("build", name + "/" + name + ".csproj", "--source", root);
+                    Assert.That(output, Does.StartWith("0:"), output);
+                    Assert.That(File.Exists(Path.Combine(root, name, "bin", "Debug", "net9.0", "LagoVista.Core.Analyzers.dll")), Is.False);
                 }
             }
             finally { Directory.Delete(root, true); }
