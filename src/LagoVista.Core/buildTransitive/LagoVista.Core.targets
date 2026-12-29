@@ -4,5 +4,6 @@
       <Analyzer Include="$(MSBuildThisFileDirectory)../analyzers/dotnet/cs/LagoVista.Core.Analyzers.dll"
                 Condition="'@(Analyzer->WithMetadataValue(`Filename`, `LagoVista.Core.Analyzers`))' == ''" />
     </ItemGroup>
+    <Message Importance="High" Text="$(MSBuildProjectName) Core analyzer: @(Analyzer->WithMetadataValue('Filename', 'LagoVista.Core.Analyzers')->'%(FullPath)')" />
   </Target>
 </Project>

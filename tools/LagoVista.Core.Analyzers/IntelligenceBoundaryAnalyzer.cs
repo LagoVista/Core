@@ -29,18 +29,52 @@ namespace Aptix.CodeAnalysis
             context.RegisterOperationAction(Analyze, OperationKind.Invocation, OperationKind.ObjectCreation, OperationKind.SimpleAssignment);
         }
 
+        private static bool ProviderSetting(string key, string? owner = null)
+        {
+            var name = key.Replace(":", "").Replace("_", "").ToLowerInvariant();
+            foreach (var suffix in new[] { "baseaddress", "baseurl", "apiurl", "endpoint", "url", "uri" })
+            {
+                if (!name.EndsWith(suffix, StringComparison.Ordinal)) continue;
+                var prefix = name.Substring(0, name.Length - suffix.Length);
+                if (prefix.Length == 0) prefix = (owner ?? "").ToLowerInvariant();
+                switch (prefix)
+                {
+                    case "openai": case "azureopenai": case "xai": case "grok": case "heygen":
+                    case "anthropic": case "gemini": case "elevenlabs":
+                    case "iopenaisettings": case "igrokaisettings": case "iheygensettings":
+                    case "openaisettings": case "grokaisettings": case "heygensettings":
+                        return true;
+                }
+            }
+            return false;
+        }
+
         private static bool ProviderUrl(IOperation? value, OperationAnalysisContext context, int depth = 0)
         {
             if (value == null || depth > 12) return false;
             bool Check(IOperation? next) => ProviderUrl(next, context, depth + 1);
             if (value.ConstantValue.HasValue && value.ConstantValue.Value is string url)
                 return Uri.TryCreate(url, UriKind.Absolute, out var uri) &&
-                    (uri.Host == "api.openai.com" || uri.Host == "api.x.ai" || uri.Host == "api.heygen.com");
+                    (uri.Host == "api.openai.com" || uri.Host == "api.x.ai" || uri.Host == "api.heygen.com" ||
+                     uri.Host == "api.anthropic.com" || uri.Host == "generativelanguage.googleapis.com" ||
+                     uri.Host == "api.elevenlabs.io" || uri.Host.EndsWith(".openai.azure.com", StringComparison.Ordinal));
             switch (value)
             {
+                case IPropertyReferenceOperation property:
+                    return ProviderSetting(property.Property.Name, property.Property.ContainingType.Name) ||
+                        (property.Property.IsIndexer && property.Arguments.Any(a =>
+                            a.Value.ConstantValue.HasValue && a.Value.ConstantValue.Value is string key && ProviderSetting(key)));
+                case IInvocationOperation invocation when invocation.TargetMethod.Name == "TrimEnd" ||
+                    invocation.TargetMethod.Name == "Trim" || invocation.TargetMethod.Name == "ToString":
+                    return Check(invocation.Instance);
+                case IInvocationOperation getter when getter.TargetMethod.Name == "GetValue":
+                    return getter.Arguments.Any(a => a.Value.ConstantValue.HasValue &&
+                        a.Value.ConstantValue.Value is string key && ProviderSetting(key));
+                case IParameterReferenceOperation parameter: return ProviderSetting(parameter.Parameter.Name);
+                case IFieldReferenceOperation member when ProviderSetting(member.Field.Name): return true;
                 case IConversionOperation conversion: return Check(conversion.Operand);
                 case IObjectCreationOperation creation when creation.Type?.ToDisplayString() == "System.Uri" && creation.Arguments.Length > 0:
-                    return Check(creation.Arguments[0].Value);
+                    return creation.Arguments.Any(a => Check(a.Value));
                 case IBinaryOperation binary when binary.OperatorKind == BinaryOperatorKind.Add:
                     return Check(binary.LeftOperand);
                 case IInterpolatedStringOperation text when text.Parts.Length > 0:
@@ -90,15 +124,22 @@ namespace Aptix.CodeAnalysis
                 var creation = context.Operation as IObjectCreationOperation;
                 var method = call?.TargetMethod ?? creation?.Constructor;
                 if (method == null) return;
-                sdk = method.ContainingAssembly?.Name == "OpenAI" &&
+                var library = method.ContainingAssembly?.Name;
+                sdk = call != null && (library == "OpenAI" || library == "Azure.AI.OpenAI" ||
+                    library == "Anthropic" || library == "Google.GenAI" || library == "HeyGen" ||
+                    library == "ElevenLabs" || library == "xAI") &&
                     (method.Name.StartsWith("Generate", StringComparison.Ordinal) ||
                      method.Name.StartsWith("Complete", StringComparison.Ordinal) ||
-                     method.Name.StartsWith("CreateResponse", StringComparison.Ordinal));
+                     method.Name.StartsWith("Create", StringComparison.Ordinal) ||
+                     method.Name.StartsWith("Embed", StringComparison.Ordinal) ||
+                     method.Name.StartsWith("Transcribe", StringComparison.Ordinal) ||
+                     method.Name.StartsWith("EditImage", StringComparison.Ordinal) ||
+                     method.Name.StartsWith("Speak", StringComparison.Ordinal));
                 if (!sdk)
                 {
-                    if (method.ContainingType.Name != "HttpClient" && method.ContainingType.Name != "HttpRequestMessage") return;
+                    if (method.ContainingType.Name != "HttpClient" && method.ContainingType.Name != "HttpRequestMessage" && method.ContainingType.Name != "HttpClientJsonExtensions") return;
                     var type = method.ContainingType.ToDisplayString();
-                    if (type != "System.Net.Http.HttpClient" && type != "System.Net.Http.HttpRequestMessage") return;
+                    if (type != "System.Net.Http.HttpClient" && type != "System.Net.Http.HttpRequestMessage" && type != "System.Net.Http.Json.HttpClientJsonExtensions") return;
                     var args = call != null ? call.Arguments : creation!.Arguments;
                     if (!args.Any(a => a.Parameter?.Name == "requestUri" && ProviderUrl(a.Value, context))) return;
                 }
@@ -107,6 +148,9 @@ namespace Aptix.CodeAnalysis
             var owner = assembly == "LagoVista.AI" || assembly == "LagoVista.MediaServices";
             var caller = context.ContainingSymbol.ContainingType;
             if (!sdk && assembly == "LagoVista.AI" && caller?.ToDisplayString() == "LagoVista.AI.Services.OpenAI.OpenAIEmbeddingConnector")
+                return;
+            if (!sdk && assembly == "LagoVista.AI" && caller?.ToDisplayString() == "LagoVista.AI.Services.GrokConnectionProviderConnector" &&
+                context.ContainingSymbol.Name == "TestAsync")
                 return;
             if (!sdk && assembly == "LagoVista.MediaServices" && caller?.ToDisplayString() == "LagoVista.MediaServices.Services.HeyGenConnectionProviderConnector")
                 return;

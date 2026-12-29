@@ -71,9 +71,24 @@ namespace LagoVista.Core.Tests
                     var output = await Run("build", name + "/" + name + ".csproj", "--source", root);
                     Assert.That(output, Does.Contain(name.StartsWith("LagoVista.") ? "error APTIX005" : "error APTIX004"), output);
                 }
+                Write("OpenAI", "", "namespace OpenAI.Images { public class ImageClient { public void GenerateImageAsync() {} } }");
+                var sdk = "<ProjectReference Include='../OpenAI/OpenAI.csproj' />";
+                var configCall = "using System.Net.Http; class Probe { public string OpenAIUrl { get; set; } void Run(Probe _settings) { var request = new HttpRequestMessage(HttpMethod.Post, $\"{_settings.OpenAIUrl}/v1/responses\"); } }";
+                foreach (var probe in new[] {
+                    ("LagoVista.AI", configCall, direct),
+                    ("LagoVista.AI", configCall.Replace("$\"{_settings.OpenAIUrl}/v1/responses\"", "new System.Uri(new System.Uri(_settings.OpenAIUrl), \"/v1/responses\")"), direct),
+                    ("LagoVista.MediaServices", configCall.Replace("OpenAIUrl", "HeyGenUrl"), direct),
+                    ("Indirect", "class Probe { void Run(System.Net.Http.HttpClient c, System.Collections.Generic.IDictionary<string,string> config) { var url = config[\"Grok:BaseUrl\"].TrimEnd('/'); c.GetAsync(url); } }", "<ProjectReference Include='../Bridge/Bridge.csproj' />"),
+                    ("Direct", "class Probe { void Run(OpenAI.Images.ImageClient c) => c.GenerateImageAsync(); }", direct + sdk)
+                })
+                {
+                    Write(probe.Item1, probe.Item3, probe.Item2);
+                    var output = await Run("build", probe.Item1 + "/" + probe.Item1 + ".csproj", "--source", root);
+                    Assert.That(output, Does.Contain(probe.Item1.StartsWith("LagoVista.") ? "error APTIX005" : "error APTIX004"), output);
+                }
                 Write("LagoVista.AI", direct, "namespace LagoVista.AI.Services.OpenAI { " +
                     call.Replace("class Probe", "class OpenAIEmbeddingConnector") + " }");
-                Write("Direct", direct, local.Replace("api.openai.com", "api.openai.com.example.org"));
+                Write("Direct", direct, configCall.Replace("OpenAIUrl", "InventoryUrl") + local.Replace("class Probe", "class Other").Replace("api.openai.com", "api.openai.com.example.org"));
                 Write("LagoVista.MediaServices", direct, "namespace LagoVista.MediaServices.Services { " +
                     address.Replace("class Probe", "class HeyGenConnectionProviderConnector") + " }");
                 foreach (var name in new[] { "LagoVista.AI", "Direct", "LagoVista.MediaServices" })
