@@ -10,6 +10,9 @@ namespace LagoVista.Core.Security
         public string ErrorMessage { get; set; }
         public string MatchedKeyName { get; set; }
         public string MatchedKeyId { get; set; }
+        // Available only after service signature verification; absent for legacy keys.
+        public string AppDefinitionKey { get; set; }
+        public string SourceDeploymentKey { get; set; }
         public string SignatureAlgorithm { get; set; }
 
         public SignedRequestValidationResult()

@@ -65,7 +65,7 @@ namespace LagoVista.Core.Tests.Security.SignedRequests
                     keys.Keys.Add(new SignedRequestPublicKeyEntry { AppKey = "mcp", KeyId = "mcp-live", PublicKeyMaterial = "mcp-public" });
                 }
                 else
-                    keys.Keys.Add(new SignedRequestPublicKeyEntry { AppKey = "web", KeyId = "web-dev", PublicKeyMaterial = "local-public" });
+                    keys.Keys.Add(new SignedRequestPublicKeyEntry { AppKey = "web", KeyId = "web-dev", PublicKeyMaterial = "local-public", AppDefinitionKey = "web", SourceDeploymentKey = "live" });
 
                 return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
                 {
@@ -114,6 +114,9 @@ namespace LagoVista.Core.Tests.Security.SignedRequests
             Assert.That(set.Keys.Count, Is.EqualTo(3));
             Assert.That(set.Keys.Any(k => k.AppKey == "mcp"), Is.False);
             Assert.That(set.Keys.Any(k => k.KeyId == "web-dev" && k.SourceEnvironment == "dev"), Is.True);
+            Assert.That(set.Keys.Single(k => k.KeyId == "web-dev").SourceDeploymentKey, Is.EqualTo("live"));
+            Assert.That(set.Keys.Single(k => k.KeyId == "web-dev").AppDefinitionKey, Is.EqualTo("web"));
+            Assert.That(set.Keys.Single(k => k.KeyId == "web-live").SourceDeploymentKey, Is.Null);
             Assert.That(set.Keys.Any(k => k.KeyId == "api-live" && k.SourceEnvironment == "live"), Is.True);
             Assert.That(set.Keys.Any(k => k.KeyId == "web-live" && k.SourceEnvironment == "live"), Is.True);
         }
