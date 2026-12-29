@@ -86,6 +86,9 @@ namespace LagoVista.Core.Tests
                     var output = await Run("build", probe.Item1 + "/" + probe.Item1 + ".csproj", "--source", root);
                     Assert.That(output, Does.Contain(probe.Item1.StartsWith("LagoVista.") ? "error APTIX005" : "error APTIX004"), output);
                 }
+                Write("LagoVista.AI", direct, "namespace LagoVista.AI.Services { interface IGrokAISettings { string BaseUrl { get; } } class GrokConnectionProviderConnector { void ExecuteAsync(System.Net.Http.HttpClient client, IGrokAISettings settings) { client.BaseAddress = new System.Uri(settings.BaseUrl); } } }");
+                var grok = await Run("build", "LagoVista.AI/LagoVista.AI.csproj", "--source", root);
+                Assert.That(grok, Does.StartWith("0:"), grok);
                 Write("LagoVista.AI", direct, "namespace LagoVista.AI.Services.OpenAI { " +
                     call.Replace("class Probe", "class OpenAIEmbeddingConnector") + " }");
                 Write("Direct", direct, configCall.Replace("OpenAIUrl", "InventoryUrl") + local.Replace("class Probe", "class Other").Replace("api.openai.com", "api.openai.com.example.org"));

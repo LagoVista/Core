@@ -150,7 +150,7 @@ namespace Aptix.CodeAnalysis
             if (!sdk && assembly == "LagoVista.AI" && caller?.ToDisplayString() == "LagoVista.AI.Services.OpenAI.OpenAIEmbeddingConnector")
                 return;
             if (!sdk && assembly == "LagoVista.AI" && caller?.ToDisplayString() == "LagoVista.AI.Services.GrokConnectionProviderConnector" &&
-                context.ContainingSymbol.Name == "TestAsync")
+                (context.ContainingSymbol.Name == "TestAsync" || context.ContainingSymbol.Name == "ExecuteAsync"))
                 return;
             if (!sdk && assembly == "LagoVista.MediaServices" && caller?.ToDisplayString() == "LagoVista.MediaServices.Services.HeyGenConnectionProviderConnector")
                 return;
