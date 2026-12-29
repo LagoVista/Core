@@ -28,5 +28,17 @@ namespace LagoVista.Core.Interfaces
         public EntityHeader Organization { get; set; }
         public EntityHeader User { get; set; }
         public string Note { get; set; }
+        public string IdempotencyKey { get; set; }
+        public string IntelligenceProductId { get; set; }
+
+        public static BillingUsageContext ForIntelligence(string productId, string note, EntityHeader org, EntityHeader user, string idempotencyKey)
+        {
+            if (!System.Guid.TryParse(productId, out var id) || id == System.Guid.Empty)
+                throw new System.InvalidOperationException("Missing registry product for intelligence usage.");
+            if (string.IsNullOrWhiteSpace(idempotencyKey))
+                throw new System.ArgumentException("Usage requires a stable key.", nameof(idempotencyKey));
+            return new BillingUsageContext { IntelligenceProductId = id.ToString("D"), Note = note,
+                Organization = org, User = user, IdempotencyKey = idempotencyKey };
+        }
     }
 }
