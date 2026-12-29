@@ -32,6 +32,7 @@
     <PackageReference Include="System.ComponentModel.Annotations" />
     <PackageReference Include="Newtonsoft.Json" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" />
   </ItemGroup>
   <ItemGroup>
     <None Update="T4ResourceGenerator.tt">

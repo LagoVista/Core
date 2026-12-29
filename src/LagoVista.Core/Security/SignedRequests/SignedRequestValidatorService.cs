@@ -57,6 +57,15 @@ namespace LagoVista.Core.Security
                 }
             }
 
+            // Authoritative per-request and runtime paths do not use the shared cache.
+            var freshness = _publicKeyRefreshService as ISignedRequestPublicKeyCacheFreshness;
+            if (freshness != null && !freshness.IsFresh)
+            {
+                await _publicKeyRefreshService.RefreshAsync(cancellationToken).ConfigureAwait(false);
+                if (!freshness.IsFresh)
+                    return SharedCacheUnavailable(freshness);
+            }
+
             var serviceContext = CreateContext(context, SignedRequestCanonicalProfile.ServiceHttpV1, _validationKeyResolver);
             var result = _validator.Validate(serviceContext);
             if (result.Successful || !String.Equals(result.ErrorCode, "validation_key_not_found", StringComparison.OrdinalIgnoreCase))
@@ -64,22 +73,24 @@ namespace LagoVista.Core.Security
                 return result;
             }
 
-            _diagnostics?.Write("validation-key-miss",
-                $"caller={SignedRequestHeaders.GetRequired(context.Headers, SignedRequestHeaders.AppKey)} keyId={SignedRequestHeaders.GetRequired(context.Headers, SignedRequestHeaders.SigningKeyId)} algorithm={SignedRequestHeaders.GetRequired(context.Headers, SignedRequestHeaders.SignatureAlgorithm)}");
+            _diagnostics?.Write("validation-key-miss", "shared signing key not found");
             var refresh = await _publicKeyRefreshService.RefreshAsync(cancellationToken).ConfigureAwait(false);
-            if (!refresh.Successful)
-            {
-                var statusMatch = System.Text.RegularExpressions.Regex.Match(refresh.ErrorMessage ?? String.Empty, @"HTTP [0-9]{3}");
-                _diagnostics?.Write("key-refresh-failed",
-                    $"errorCode={refresh.ErrorCode} http={(statusMatch.Success ? statusMatch.Value : "not available")} (no key material or response body logged)");
-            }
-            else
-                _diagnostics?.Write("key-refresh-succeeded", $"version={refresh.Version}");
+            _diagnostics?.Write(refresh.Successful ? "key-refresh-succeeded" : "key-refresh-failed",
+                refresh.Successful ? "refresh succeeded" : "refresh unavailable");
+            if (freshness != null && !freshness.IsFresh)
+                return SharedCacheUnavailable(freshness);
 
             serviceContext = CreateContext(context, SignedRequestCanonicalProfile.ServiceHttpV1, _validationKeyResolver);
             var retry = _validator.Validate(serviceContext);
-            _diagnostics?.Write("key-validation-retry", $"success={retry.Successful} errorCode={retry.ErrorCode} matchedKeyId={retry.MatchedKeyId}");
+            _diagnostics?.Write("key-validation-retry", $"success={retry.Successful} errorCode={retry.ErrorCode}");
             return retry;
+        }
+
+        private SignedRequestValidationResult SharedCacheUnavailable(ISignedRequestPublicKeyCacheFreshness freshness)
+        {
+            var age = freshness.SuccessfulRefreshAge;
+            _diagnostics?.Write("public-key-cache-validation", age.HasValue ? "status=stale" : "status=unavailable");
+            return SignedRequestValidationResult.FromError("public_key_cache_unavailable", "Shared signing keys are unavailable or stale.");
         }
 
         private sealed class SingleRequestKeyResolver : ISignedRequestValidationKeyResolver

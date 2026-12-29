@@ -175,6 +175,62 @@ namespace LagoVista.Core.Tests.Security.SignedRequests
             }
         }
 
+        [Test]
+        public async Task SharedCacheFailsClosedWhenStaleAndRecoversWithoutAffectingAuthoritativeValidation()
+        {
+            using (var rsa = RSA.Create())
+            {
+                rsa.KeySize = 3072;
+                var privateKey = SignedRequestRsaXmlSerializer.ToXmlString(rsa.ExportParameters(true), true);
+                var publicKey = SignedRequestRsaXmlSerializer.ToXmlString(rsa.ExportParameters(false), false);
+                var set = CreateKeySet("key", publicKey);
+                var resolver = new SignedRequestPublicKeySetResolver(new SignedRequestPublicKeySet());
+                var client = new LifecycleClient { Set = set };
+                var now = TimeSpan.Zero;
+                var cache = new SignedRequestPublicKeyRefreshService(client, resolver, null, () => now);
+                var service = new SignedRequestValidatorService(resolver, cache);
+                var context = new SignedRequestValidationContext
+                {
+                    Profile = SignedRequestCanonicalProfile.ServiceHttpV1,
+                    Headers = CreateServiceHeaders(privateKey, "key"), Method = "POST", PathAndQuery = "/api/internal/work"
+                };
+                Assert.That((await service.ValidateServiceHttpV1Async(context)).Successful, Is.True);
+                Assert.That((await service.ValidateServiceHttpV1Async(context)).Successful, Is.True);
+                Assert.That(client.Calls, Is.EqualTo(1));
+
+                now += TimeSpan.FromMinutes(9);
+                client.Fail = true;
+                await cache.RefreshAsync(CancellationToken.None);
+                Assert.That((await service.ValidateServiceHttpV1Async(context)).Successful, Is.True);
+                now += TimeSpan.FromMinutes(1);
+                Assert.That((await service.ValidateServiceHttpV1Async(context)).ErrorCode, Is.EqualTo("public_key_cache_unavailable"));
+                context.AuthoritativeKeyResolver = new AuthoritativeResolver { Key = resolver.Resolve("api", "key", SignedRequestSignatureAlgorithms.RsaPssSha256) };
+                Assert.That((await service.ValidateServiceHttpV1Async(context)).Successful, Is.True);
+                context.AuthoritativeKeyResolver = null;
+
+                now += SignedRequestPublicKeyRefreshService.MinimumRefreshInterval;
+                client.Fail = false;
+                Assert.That((await service.ValidateServiceHttpV1Async(context)).Successful, Is.True);
+
+                now += TimeSpan.FromMinutes(1);
+                client.Set = new SignedRequestPublicKeySet();
+                await cache.RefreshAsync(CancellationToken.None);
+                Assert.That((await service.ValidateServiceHttpV1Async(context)).Successful, Is.False);
+            }
+        }
+
+        private sealed class LifecycleClient : ISignedRequestPublicKeySetClient
+        {
+            public SignedRequestPublicKeySet Set;
+            public bool Fail;
+            public int Calls;
+            public Task<SignedRequestPublicKeySet> FetchAsync(CancellationToken cancellationToken)
+            {
+                Calls++;
+                return Fail ? Task.FromException<SignedRequestPublicKeySet>(new InvalidOperationException("unavailable")) : Task.FromResult(Set);
+            }
+        }
+
         private sealed class AuthoritativeResolver : ISignedRequestAuthoritativeKeyResolver
         {
             public bool Handles = true;

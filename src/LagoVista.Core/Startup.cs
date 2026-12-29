@@ -27,13 +27,7 @@ namespace LagoVista.Core
             services.AddSingleton<IClock, LagoVistaClock>();
             services.AddSingleton<IEntityTypeResolver>(MetaDataHelper.Instance);
             services.TryAddSingleton<IApplicationRuntimeState, ApplicationRuntimeStateService>();
-            services.AddSingleton<SignedRequestPublicKeySetResolver>(sp => new SignedRequestPublicKeySetResolver(new SignedRequestPublicKeySet()));
-            
-            services.AddSingleton<ISignedRequestPublicKeySetStore>(sp => sp.GetRequiredService<SignedRequestPublicKeySetResolver>());
-            services.AddSingleton<ISignedRequestValidationKeyResolver>(sp => sp.GetRequiredService<SignedRequestPublicKeySetResolver>());
-            services.AddSingleton<ISignedRequestPublicKeySetClient, SignedRequestPublicKeySetHttpClient>();
-            services.AddSingleton<ISignedRequestPublicKeyRefreshService, SignedRequestPublicKeyRefreshService>();
-            services.AddSingleton<ISignedRequestValidatorService, SignedRequestValidatorService>();
+            services.AddSharedSignedRequestPublicKeyCache();
 
             services.TryAddSingleton<ISummaryListProviderRegistry>(SummaryListProviderRegistry.Instance);
             services.TryAddTransient<ISummaryListProviderInvoker, SummaryListProviderInvoker>();
