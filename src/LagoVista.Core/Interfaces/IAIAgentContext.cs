@@ -24,8 +24,6 @@ namespace LagoVista.Core.Interfaces
     public interface IAIAgentContext
     {
         string AzureAccountId { get; set; }
-        string AzureApiToken { get; set; }
-        string AzureApiTokenSecretId { get; set; }
         string BlobContainerName { get; set; }
         List<IConversationContext> ConversationContexts { get; set; }
         EntityHeader DefaultConversationContext { get; set; }
@@ -33,8 +31,6 @@ namespace LagoVista.Core.Interfaces
         string LlmApiKey { get; set; }
         string LlmApiKeySecretId { get; set; }
         EntityHeader<LlmProviders> LlmProvider { get; set; }
-        string VectorDatabaseApiKey { get; set; }
-        string VectorDatabaseApiKeySecretId { get; set; }
         string VectorDatabaseCollectionName { get; set; }
         string VectorDatabaseUri { get; set; }
         string EmbeddingModel { get; set; }
