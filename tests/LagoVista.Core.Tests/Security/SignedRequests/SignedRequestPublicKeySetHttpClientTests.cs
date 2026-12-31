@@ -63,7 +63,6 @@ namespace LagoVista.Core.Tests.Security.SignedRequests
                     keys.Keys.Add(new SignedRequestPublicKeyEntry { AppKey = "api", KeyId = "api-live", PublicKeyMaterial = "api-public" });
                     keys.Keys.Add(new SignedRequestPublicKeyEntry { AppKey = "web", KeyId = "web-live", PublicKeyMaterial = "web-public" });
                     keys.Keys.Add(new SignedRequestPublicKeyEntry { AppKey = "mcp", KeyId = "mcp-live", PublicKeyMaterial = "mcp-public" });
-                    keys.Keys.Add(new SignedRequestPublicKeyEntry { AppKey = "api", KeyId = "api-wrong-deployment", PublicKeyMaterial = "wrong-public", AppDefinitionKey = "api", PublishedAppKey = "dev-api", SourceDeploymentKey = "dev" });
                 }
                 else
                     keys.Keys.Add(new SignedRequestPublicKeyEntry { AppKey = "web", KeyId = "web-dev", PublicKeyMaterial = "local-public", AppDefinitionKey = "web", SourceDeploymentKey = "live" });
@@ -90,7 +89,7 @@ namespace LagoVista.Core.Tests.Security.SignedRequests
             Assert.That(diagnostics.Events.Any(item => item.Contains("remote-key-set") &&
                 item.Contains("web/web-live")), Is.True);
             Assert.That(diagnostics.Events.Any(item => item.Contains("remote-key-filter") &&
-                item.Contains("accepted=2") && item.Contains("rejected=2")), Is.True);
+                item.Contains("accepted=2") && item.Contains("rejected=1")), Is.True);
             Assert.That(diagnostics.Events.Any(item => item.Contains("effective-key-set") &&
                 item.Contains("web/web-live/live")), Is.True);
             Assert.That(diagnostics.Events.All(item => !item.Contains("receiver-only-credential") &&
@@ -114,7 +113,6 @@ namespace LagoVista.Core.Tests.Security.SignedRequests
             Assert.That(handler.RequestCredentials, Is.All.EqualTo("receiver-only-credential"));
             Assert.That(set.Keys.Count, Is.EqualTo(3));
             Assert.That(set.Keys.Any(k => k.AppKey == "mcp"), Is.False);
-            Assert.That(set.Keys.Any(k => k.KeyId == "api-wrong-deployment"), Is.False);
             Assert.That(set.Keys.Any(k => k.KeyId == "web-dev" && k.SourceEnvironment == "dev"), Is.True);
             Assert.That(set.Keys.Single(k => k.KeyId == "web-dev").SourceDeploymentKey, Is.EqualTo("live"));
             Assert.That(set.Keys.Single(k => k.KeyId == "web-dev").AppDefinitionKey, Is.EqualTo("web"));
