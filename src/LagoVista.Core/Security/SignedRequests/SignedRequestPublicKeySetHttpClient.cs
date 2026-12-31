@@ -78,6 +78,7 @@ namespace LagoVista.Core.Security
                     throw new InvalidOperationException("Cross-environment public key set has an unexpected environment.");
 
                 var accepted = remote.Keys.Where(k => k != null &&
+                    (String.IsNullOrWhiteSpace(k.SourceDeploymentKey) || String.Equals(k.SourceDeploymentKey, environment, StringComparison.OrdinalIgnoreCase)) &&
                     allowed.Any(c => String.Equals(c.AppKey, k.AppKey, StringComparison.Ordinal) &&
                     String.Equals(c.Environment, environment, StringComparison.OrdinalIgnoreCase))).ToList();
                 _diagnostics?.Write("remote-key-filter", $"source={environment} accepted={accepted.Count} rejected={remote.Keys.Count - accepted.Count} acceptedIds={String.Join(",", accepted.Select(k => k.KeyId))}");

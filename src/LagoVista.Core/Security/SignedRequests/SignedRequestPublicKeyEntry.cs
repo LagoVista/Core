@@ -7,6 +7,7 @@ namespace LagoVista.Core.Security
         public string AppKey { get; set; }
         // Authoritative metadata from the published app, not the signed request.
         public string AppDefinitionKey { get; set; }
+        public string PublishedAppKey { get; set; }
         public string SourceDeploymentKey { get; set; }
         // Set by the receiving client from the authenticated key-set source.
         // The signer never gets to select this value in its request.
@@ -33,6 +34,7 @@ namespace LagoVista.Core.Security
             {
                 AppKey = AppKey,
                 AppDefinitionKey = AppDefinitionKey,
+                PublishedAppKey = PublishedAppKey,
                 SourceDeploymentKey = SourceDeploymentKey,
                 KeyId = KeyId,
                 Algorithm = Algorithm,

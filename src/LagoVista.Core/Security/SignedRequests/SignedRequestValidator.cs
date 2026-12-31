@@ -89,6 +89,11 @@ namespace LagoVista.Core.Security
                 return SignedRequestValidationResult.FromError("validation_key_not_found", "Signed request validation key could not be resolved.");
             }
 
+            if (!String.IsNullOrWhiteSpace(validationKey.AppKey) && !validationKey.MatchesCaller(callerId))
+            {
+                return SignedRequestValidationResult.FromError("validation_key_not_found", "Signed request validation key could not be resolved.");
+            }
+
             if (!String.Equals(validationKey.KeyId, keyId, StringComparison.OrdinalIgnoreCase))
             {
                 return SignedRequestValidationResult.FromError("validation_key_id_mismatch", "Signed request validation key id does not match the request key id.");
@@ -114,9 +119,10 @@ namespace LagoVista.Core.Security
                 var result = SignedRequestValidationResult.Success(requestId, "PublicKey", keyId, algorithm);
                 // Legacy resolvers may not supply an AppKey. Do not expose metadata
                 // unless the resolved identity is explicitly bound to the caller.
-                if (String.Equals(validationKey.AppKey, callerId, StringComparison.OrdinalIgnoreCase))
+                if (validationKey.MatchesCaller(callerId))
                 {
                     result.AppDefinitionKey = validationKey.AppDefinitionKey;
+                    result.PublishedAppKey = validationKey.PublishedAppKey;
                     result.SourceDeploymentKey = validationKey.SourceDeploymentKey;
                 }
                 return result;
